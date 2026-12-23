@@ -17,6 +17,9 @@ type ExpandedNIRates = {
   // Class 1 — Category B employee middle rate (married women/widows reduced rate election)
   catBMiddleRate: number;
 
+  // Class 1 — Deferment categories' rate between the primary threshold and UEL (0 if unset)
+  deferredMiddleRate?: number;
+
   // Class 1 — Employer upper secondary thresholds (weekly £).
   // Employer pays 0% up to this threshold, then standard rate above.
   // See https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026
@@ -64,6 +67,7 @@ const niRatesByYear: Record<SupportedEnglishTaxYear, ExpandedNIRates> = {
   // Class 2 is only payable above the lower profits limit (£12,570) — see SI 2022/1329.
   "2023/24": {
     catBMiddleRate: 0.0385, // Changed from 5.85% to 3.85% on 6 Jan 2024
+    deferredMiddleRate: 0.02,
     freeportUpperSecondaryThreshold: 481, // £25,000/year
     investmentZoneUpperSecondaryThreshold: 481, // £25,000/year (introduced April 2023)
     class2WeeklyRate: 3.45,
@@ -324,6 +328,7 @@ const resolveClass1Rates = (
     catAMiddleRate: hmrcRates.NI_MIDDLE_RATE,
     catAUpperRate: hmrcRates.NI_UPPER_RATE,
     catBMiddleRate: niRates.catBMiddleRate,
+    deferredMiddleRate: niRates.deferredMiddleRate ?? 0,
     employerRate: hmrcRates.EMPLOYER_NI_RATE,
   };
 
@@ -379,7 +384,8 @@ const getEmployeeNIRates = (
   category: NICategory,
   catAMiddleRate: number,
   catAUpperRate: number,
-  catBMiddleRate: number
+  catBMiddleRate: number,
+  deferredMiddleRate: number
 ): { middleRate: number; upperRate: number } => {
   switch (category) {
     // A-equivalent: standard rates (apprentices, under-21s, veterans, freeport/IZ general)
@@ -401,12 +407,12 @@ const getEmployeeNIRates = (
     case "K":
     case "X":
       return { middleRate: 0, upperRate: 0 };
-    // J-equivalent: deferred (only upper rate applies)
+    // J-equivalent: deferred
     case "J":
     case "L":
     case "D":
     case "Z":
-      return { middleRate: 0, upperRate: catAUpperRate };
+      return { middleRate: deferredMiddleRate, upperRate: catAUpperRate };
   }
 };
 
@@ -475,6 +481,7 @@ export const calculateEmployeeNationalInsurance = ({
     catAMiddleRate,
     catAUpperRate,
     catBMiddleRate,
+    deferredMiddleRate,
     periodsPerYear,
   } = resolveClass1Rates(
     taxYear ?? "2026/27",
@@ -487,7 +494,8 @@ export const calculateEmployeeNationalInsurance = ({
     niCategory,
     catAMiddleRate,
     catAUpperRate,
-    catBMiddleRate
+    catBMiddleRate,
+    deferredMiddleRate
   );
 
   const pay = grossAnnualIncome / periodsPerYear;
