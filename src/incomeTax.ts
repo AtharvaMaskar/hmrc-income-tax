@@ -372,10 +372,7 @@ function calculateScottishTaxes({
     TOP_RATE,
   } = taxRates;
 
-  const adjustedTaxableIncome =
-    taxableAnnualIncome <= DEFAULT_PERSONAL_ALLOWANCE
-      ? 0
-      : taxableAnnualIncome - personalAllowance;
+  const adjustedTaxableIncome = taxableAnnualIncome - personalAllowance;
 
   const bracket1 = BASIC_BRACKET - DEFAULT_PERSONAL_ALLOWANCE;
   const bracket2 = INTERMEDIATE_BRACKET - DEFAULT_PERSONAL_ALLOWANCE;
